@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }} – BeReal4Code{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between;">
+    <h2>{{ post.title }}</h2>
+    <span class="meta">{{ post.timestamp.strftime('%b %d %Y %H:%M') }}</span>
+  </div>
+  <div class="meta">by {{ post.author.username }}</div>
+  {% if post.screenshot_url %}
+    <img src="{{ post.screenshot_url }}" alt="screenshot" style="max-width:100%; border-radius:6px; margin:0.5rem 0;">
+  {% endif %}
+  {% if post.code_text %}
+    <pre>{{ post.code_text }}</pre>
+  {% endif %}
+  {% if post.description %}
+    <p>{{ post.description }}</p>
+  {% endif %}
+</div>
+
+<!-- Reactions -->
+<div class="card">
+  <h3>Reactions</h3>
+  <div class="reactions">
+    {% set reacted = {} %}
+    {% for r in post.reactions %}
+      {% if r.user_id == current_user.id %}
+        {% set _ = reacted.update({r.emoji: True}) %}
+      {% endif %}
+    {% endfor %}
+    {% for emoji in ['💡', '🐛', '🔥', '😅'] %}
+      <a href="{{ url_for('add_reaction', post_id=post.id, emoji=emoji) }}" title="React with {{ emoji }}">
+        {{ emoji }}
+      </a>
+    {% endfor %}
+    <span style="margin-left:1rem;">
+      {% for emoji, count in post.reaction_summary().items() %}
+        {{ emoji }} {{ count }}&nbsp;
+      {% endfor %}
+    </span>
+  </div>
+</div>
+
+<!-- Comments -->
+<div class="card">
+  <h3>Comments ({{ post.comments|length }})</h3>
+  {% if current_user.is_authenticated %}
+    <form method="POST" action="{{ url_for('add_comment', post_id=post.id) }}" style="margin-bottom:1rem;">
+      <textarea name="content" placeholder="Add a comment..." required></textarea>
+      <button type="submit" class="btn">Post Comment</button>
+    </form>
+  {% else %}
+    <p><a href="{{ url_for('login') }}">Login</a> to comment.</p>
+  {% endif %}
+
+  {% macro render_comments(comments, depth=0) %}
+    {% for comment in comments %}
+      <div style="{% if depth > 0 %}margin-left:1.5rem; border-left:2px solid #30363d; padding-left:1rem;{% endif %} margin-bottom:0.75rem;">
+        <div class="meta">{{ comment.author.username }} · {{ comment.timestamp.strftime('%b %d %H:%M') }}</div>
+        <div>{{ comment.content }}</div>
+        {% if current_user.is_authenticated %}
+          <form method="POST" action="{{ url_for('add_comment', post_id=post.id) }}" style="margin-top:0.25rem;">
+            <input type="hidden" name="parent_id" value="{{ comment.id }}">
+            <input type="text" name="content" placeholder="Reply..." style="width:70%; display:inline;">
+            <button type="submit" class="btn btn-outline" style="display:inline; width:auto;">Reply</button>
+          </form>
+        {% endif %}
+        {% if comment.replies %}
+          {{ render_comments(comment.replies, depth+1) }}
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% endmacro %}
+
+  {% set top_comments = post.comments | selectattr('parent_id', 'none') | list %}
+  {{ render_comments(top_comments) }}
+</div>
+
+<p><a href="{{ url_for('feed') }}">← Back to feed</a></p>
+{% endblock %}
+<!-- fix later -->
