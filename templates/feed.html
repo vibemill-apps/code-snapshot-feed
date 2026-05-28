@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Feed – BeReal4Code{% endblock %}
+{% block content %}
+<h1 style="margin-bottom:1rem;">📸 Code Feed</h1>
+{% if posts %}
+  {% for post in posts %}
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:start;">
+        <strong>{{ post.title }}</strong>
+        <span class="meta">{{ post.timestamp.strftime('%b %d %H:%M') }}</span>
+      </div>
+      <div class="meta">by {{ post.author.username }}</div>
+      {% if post.screenshot_url %}
+        <img src="{{ post.screenshot_url }}" alt="screenshot" style="max-width:100%; border-radius:6px; margin:0.5rem 0;">
+      {% endif %}
+      {% if post.description %}
+        <p>{{ post.description }}</p>
+      {% endif %}
+      <div style="margin-top:0.5rem;">
+        <span>{{ post.comments|length }} comments</span>
+        <span style="margin-left:1rem;">
+          {% for emoji, count in post.reaction_summary().items() %}
+            {{ emoji }} {{ count }}&nbsp;
+          {% endfor %}
+        </span>
+      </div>
+      <a href="{{ url_for('post_detail', post_id=post.id) }}" style="display:inline-block; margin-top:0.5rem;">View</a>
+    </div>
+  {% endfor %}
+{% else %}
+  <p>No code snippets yet. <a href="{{ url_for('new_post') }}">Post your first!</a></p>
+{% endif %}
+{% endblock %}
+<!-- good enough -->
